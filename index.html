@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>The Habit Matrix</title>
+    <meta name="description" content="The Habit Matrix - build consistency and visualize your progress." />
+    <link rel="stylesheet" href="style.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+
+<body>
+
+    <!-- ══════════ PARTICLES BACKGROUND ══════════ -->
+    <canvas id="particles-bg"></canvas>
+
+    <!-- ══════════ TOP HEADER BAR ══════════ -->
+    <header class="top-bar">
+        <div class="top-bar-left">
+            <img src="logo.png" class="logo" alt="The Habit Matrix Logo"
+                style="height: 32px; width: 32px; object-fit: contain; border-radius: 4px;">
+            <h1 class="app-title">The Habit Matrix</h1>
+        </div>
+        <div class="top-bar-center">
+            <div class="month-selector">
+                <button id="prev-month" class="icon-btn" aria-label="Previous month">
+                    <i data-lucide="chevron-left"></i>
+                </button>
+                <h2 id="current-month-display">February 2026</h2>
+                <button id="next-month" class="icon-btn" aria-label="Next month">
+                    <i data-lucide="chevron-right"></i>
+                </button>
+            </div>
+        </div>
+        <div class="top-bar-right">
+            <span id="current-year-display" class="year-label">2026</span>
+            <button id="export-btn" class="icon-btn" aria-label="Export data" title="Export data as JSON">
+                <i data-lucide="download"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- ══════════ MAIN CONTAINER ══════════ -->
+    <main class="container">
+
+        <!-- ── HERO STATS ROW ── -->
+        <section class="hero-stats" aria-label="Quick statistics">
+            <div class="stat-card stat-streak">
+                <div class="stat-icon"><i data-lucide="flame"></i></div>
+                <div class="stat-body">
+                    <div class="stat-value" id="stat-streak">0</div>
+                    <div class="stat-label">Current Streak</div>
+                </div>
+                <div class="stat-badge" id="stat-best-streak" title="Best streak">Best: 0</div>
+            </div>
+            <div class="stat-card stat-today">
+                <div class="stat-icon"><i data-lucide="check-circle"></i></div>
+                <div class="stat-body">
+                    <div class="stat-value" id="stat-today">0/0</div>
+                    <div class="stat-label">Today</div>
+                </div>
+                <div class="stat-ring-container">
+                    <svg viewBox="0 0 36 36" class="stat-ring">
+                        <path class="ring-bg"
+                            d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                        <path class="ring-fill" id="stat-today-ring" stroke-dasharray="0, 100"
+                            d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                    </svg>
+                </div>
+            </div>
+            <div class="stat-card stat-week">
+                <div class="stat-icon"><i data-lucide="bar-chart-2"></i></div>
+                <div class="stat-body">
+                    <div class="stat-value" id="stat-week">0%</div>
+                    <div class="stat-label">This Week</div>
+                </div>
+                <div class="stat-bar-container">
+                    <div class="stat-bar-track">
+                        <div class="stat-bar-fill" id="stat-week-bar"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="stat-card stat-month">
+                <div class="stat-icon"><i data-lucide="target"></i></div>
+                <div class="stat-body">
+                    <div class="stat-value" id="stat-month">0%</div>
+                    <div class="stat-label">This Month</div>
+                </div>
+                <div class="stat-trend" id="stat-month-trend">—</div>
+            </div>
+        </section>
+
+        <!-- ── HABIT TRACKER GRID ── -->
+        <section class="tracker-section" aria-label="Habit tracker">
+            <div class="tracker-header">
+                <div class="habits-col-header">
+                    <h3>Habits</h3>
+                </div>
+                <div class="days-pagination-container">
+                    <button id="prev-week-btn" class="nav-btn" aria-label="Previous week">
+                        <i data-lucide="chevron-left"></i>
+                    </button>
+                    <div class="days-col-header" id="days-header-container"></div>
+                    <button id="next-week-btn" class="nav-btn" aria-label="Next week">
+                        <i data-lucide="chevron-right"></i>
+                    </button>
+                </div>
+                <div class="stats-col-header">
+                    <span class="col-label">Progress</span>
+                </div>
+            </div>
+
+            <div class="tracker-body" id="tracker-body">
+                <!-- Habit rows generated by JS -->
+            </div>
+
+            <div class="tracker-footer">
+                <button id="add-habit-btn" class="add-btn">
+                    <i data-lucide="plus"></i> Add Habit
+                </button>
+                <div class="footer-completion" id="daily-completion-container"></div>
+            </div>
+        </section>
+
+        <!-- ── ANALYTICS DASHBOARD ── -->
+        <section class="analytics-grid" aria-label="Analytics dashboard">
+            <!-- Heatmap -->
+            <div class="analytics-card card-heatmap">
+                <div class="card-header">
+                    <h3><i data-lucide="grid"></i> Monthly Heatmap</h3>
+                </div>
+                <div class="heatmap-container" id="heatmap-container"></div>
+                <div class="heatmap-legend">
+                    <span>Less</span>
+                    <div class="legend-box lv0"></div>
+                    <div class="legend-box lv1"></div>
+                    <div class="legend-box lv2"></div>
+                    <div class="legend-box lv3"></div>
+                    <span>More</span>
+                </div>
+            </div>
+
+            <!-- Trend Chart -->
+            <div class="analytics-card card-trend">
+                <div class="card-header">
+                    <h3><i data-lucide="trending-up"></i> Consistency Trend</h3>
+                    <span class="card-badge" id="trend-avg">0%</span>
+                </div>
+                <div class="chart-container">
+                    <canvas id="trendChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Donut -->
+            <div class="analytics-card card-donut">
+                <div class="card-header">
+                    <h3><i data-lucide="pie-chart"></i> Completion Breakdown</h3>
+                </div>
+                <div class="chart-container donut-wrap">
+                    <canvas id="donutChart"></canvas>
+                    <div class="donut-center" id="donut-center">0%</div>
+                </div>
+            </div>
+
+            <!-- Streaks Leaderboard -->
+            <div class="analytics-card card-leaderboard">
+                <div class="card-header">
+                    <h3><i data-lucide="award"></i> Best Streaks</h3>
+                </div>
+                <div class="leaderboard-list" id="leaderboard-list"></div>
+            </div>
+
+            <!-- Time Stats -->
+            <div class="analytics-card card-time">
+                <div class="card-header">
+                    <h3><i data-lucide="clock"></i> Time Perspective</h3>
+                </div>
+                <div class="time-stats-grid" id="time-stats-grid"></div>
+            </div>
+
+            <!-- Notes -->
+            <div class="analytics-card card-notes">
+                <div class="card-header">
+                    <h3><i data-lucide="edit-3"></i> Monthly Notes</h3>
+                </div>
+                <textarea id="general-notes"
+                    placeholder="Reflections, priorities, and thoughts for this month..."></textarea>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ══════════ MODAL ══════════ -->
+    <div id="modal" class="modal" role="dialog" aria-modal="true">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modal-title">Add New Habit</h3>
+                <button id="close-modal" class="close-btn" aria-label="Close modal">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <label for="modal-input" class="input-label">Habit Name</label>
+                <input type="text" id="modal-input" placeholder="e.g. Read 20 pages" />
+                <label class="input-label">Choose an Icon</label>
+                <div class="icon-picker" id="icon-picker"></div>
+                <label class="input-label">Color Tag</label>
+                <div class="color-picker" id="color-picker"></div>
+                <button id="modal-save-btn" class="save-btn">Create Habit</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <script src="particles.js"></script>
+    <script src="script.js"></script>
+    <script>lucide.createIcons();</script>
+</body>
+
+</html>
