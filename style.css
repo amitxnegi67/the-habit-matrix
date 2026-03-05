@@ -178,7 +178,7 @@ body {
 /* ── HERO STATS ROW ── */
 .hero-stats {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 16px;
   margin-bottom: 32px;
 }
@@ -221,6 +221,11 @@ body {
 .stat-streak .stat-icon {
   background: var(--danger-light);
   color: var(--danger);
+}
+
+.stat-level .stat-icon {
+  background: var(--warning-light);
+  color: var(--warning);
 }
 
 .stat-today .stat-icon {

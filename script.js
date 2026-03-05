@@ -165,6 +165,27 @@ function getHabitBestStreak(habit, daysInMonth) {
   return best;
 }
 
+// ── Gamification Engine ──
+function calculateLevel(xp) {
+  const level = Math.floor((1 + Math.sqrt(1 + 8 * (xp / 100))) / 2);
+  const prevLevelXp = (level * (level - 1) / 2) * 100;
+  const nextLevelXp = ((level + 1) * level / 2) * 100;
+  const xpIntoLevel = xp - prevLevelXp;
+  const xpRequired = nextLevelXp - prevLevelXp;
+  const progressPct = Math.round((xpIntoLevel / xpRequired) * 100);
+  return { level, progressPct, xpIntoLevel, xpRequired, nextLevelXp };
+}
+
+function computeTotalXP() {
+  let totalChecks = 0;
+  for (const mKey in appState.data) {
+    appState.data[mKey].habits.forEach(h => {
+      h.checks.forEach(chk => { if (chk) totalChecks++; });
+    });
+  }
+  return totalChecks * 10;
+}
+
 // ── Initialization ──
 async function init() {
   try {
@@ -291,7 +312,7 @@ function renderHabits() {
       const todayDate = new Date(); todayDate.setHours(0, 0, 0, 0); cbDate.setHours(0, 0, 0, 0);
       const diff = Math.round((todayDate - cbDate) / 86400000);
       const disabled = diff > 3 ? 'disabled' : '';
-      daysHtml += `<div class="day-check"><input type="checkbox" class="custom-checkbox" id="cb-${hIdx}-${i}" onchange="toggleHabit(${hIdx},${i})" ${checked} ${disabled}></div>`;
+      daysHtml += `<div class="day-check"><input type="checkbox" class="custom-checkbox" id="cb-${hIdx}-${i}" onchange="toggleHabit(${hIdx}, ${i}, event)" ${checked} ${disabled}></div>`;
     }
     daysHtml += '</div>';
 
@@ -323,10 +344,42 @@ function renderHabits() {
   lucide.createIcons();
 }
 
+function spawnXPAnimation(e, amount) {
+  if (!e) return;
+  const el = document.createElement('div');
+  el.textContent = amount > 0 ? `+${amount} XP` : `${amount} XP`;
+  el.style.position = 'fixed';
+  el.style.left = `${e.clientX}px`;
+  el.style.top = `${e.clientY - 20}px`;
+  el.style.color = amount > 0 ? '#fdcb6e' : '#ff7675';
+  el.style.fontWeight = 'bold';
+  el.style.fontSize = '1.2rem';
+  el.style.textShadow = '0 2px 4px rgba(0,0,0,0.5)';
+  el.style.pointerEvents = 'none';
+  el.style.zIndex = '9999';
+  el.style.transition = 'all 0.8s ease-out';
+  el.style.opacity = '1';
+  document.body.appendChild(el);
+
+  // Trigger reflow
+  el.offsetHeight;
+
+  el.style.top = `${e.clientY - 60}px`;
+  el.style.opacity = '0';
+
+  setTimeout(() => el.remove(), 800);
+}
+
 // ── Toggle Habit ──
-function toggleHabit(hIdx, day) {
+function toggleHabit(hIdx, day, event) {
   const mKey = getMonthKey(appState.currentDate);
-  appState.data[mKey].habits[hIdx].checks[day] = !appState.data[mKey].habits[hIdx].checks[day];
+  const isChecked = !appState.data[mKey].habits[hIdx].checks[day];
+  appState.data[mKey].habits[hIdx].checks[day] = isChecked;
+
+  if (event) {
+    spawnXPAnimation(event, isChecked ? 10 : -10);
+  }
+
   saveData();
   renderHabits();
   updateHeroStats();
@@ -351,6 +404,19 @@ function updateHeroStats() {
   const monthData = appState.data[mKey];
   const daysInMonth = getDaysInMonth(appState.currentDate.getFullYear(), appState.currentDate.getMonth());
   const numHabits = monthData.habits.length;
+
+  // Gamification (Level/XP)
+  const totalXp = computeTotalXP();
+  const gamification = calculateLevel(totalXp);
+
+  const levelEl = document.getElementById('stat-level');
+  if (levelEl) levelEl.textContent = `Lvl ${gamification.level}`;
+
+  const xpEl = document.getElementById('stat-xp');
+  if (xpEl) xpEl.textContent = `${gamification.xpIntoLevel} / ${gamification.xpRequired} XP`;
+
+  const xpBar = document.getElementById('stat-xp-bar');
+  if (xpBar) xpBar.style.width = `${gamification.progressPct}%`;
 
   // Streak
   const streaks = computeStreaks(monthData, daysInMonth);
