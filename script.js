@@ -26,6 +26,7 @@ let appState = {
   currentDate: new Date(),
   currentDayOffset: 0,
   data: {},
+  theme: 'default'
 };
 
 let selectedIcon = 'star';
@@ -76,6 +77,7 @@ function saveData() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify({
     currentDate: appState.currentDate.toISOString(),
     data: appState.data,
+    theme: appState.theme
   }));
 }
 
@@ -229,10 +231,12 @@ function loadLocalFallback() {
     const parsed = JSON.parse(saved);
     appState.currentDate = new Date(parsed.currentDate);
     appState.data = parsed.data;
+    if (parsed.theme) appState.theme = parsed.theme;
   }
 }
 
 function loadCurrentMonth() {
+  applyTheme(appState.theme || 'default');
   const year = appState.currentDate.getFullYear();
   const month = appState.currentDate.getMonth();
   const mKey = getMonthKey(appState.currentDate);
@@ -647,6 +651,46 @@ function initCharts() {
   });
 
   updateAnalytics();
+  updateChartColors();
+}
+
+function updateChartColors() {
+  if (!window.trendChartInstance) return;
+  const accentAttr = getComputedStyle(document.body).getPropertyValue('--accent').trim() || '#6c5ce7';
+
+  const ctxTrend = document.getElementById('trendChart').getContext('2d');
+  const gradient = ctxTrend.createLinearGradient(0, 0, 0, 180);
+  gradient.addColorStop(0, accentAttr.replace(')', ', 0.3)').replace('rgb', 'rgba'));
+  gradient.addColorStop(1, accentAttr.replace(')', ', 0.0)').replace('rgb', 'rgba'));
+  // If hex
+  if (accentAttr.startsWith('#')) {
+    gradient.addColorStop(0, accentAttr + '4D'); // 30%
+    gradient.addColorStop(1, accentAttr + '00'); // 0%
+  }
+
+  window.trendChartInstance.data.datasets[0].backgroundColor = gradient;
+  window.trendChartInstance.data.datasets[0].borderColor = accentAttr;
+  window.trendChartInstance.data.datasets[0].pointHoverBackgroundColor = accentAttr;
+  window.trendChartInstance.update();
+}
+
+function applyTheme(themeName) {
+  appState.theme = themeName;
+  document.body.setAttribute('data-theme', themeName);
+
+  const accentHex = {
+    default: '#6c5ce7',
+    matrix: '#00b894',
+    cyberpunk: '#e056fd',
+    solar: '#e17055',
+    ocean: '#0984e3'
+  }[themeName] || '#6c5ce7';
+
+  // Notify particles
+  window.dispatchEvent(new CustomEvent('themeChanged', { detail: { color: accentHex } }));
+
+  saveData();
+  updateChartColors();
 }
 
 // ── Icon & Color Pickers ──
@@ -706,6 +750,25 @@ document.getElementById('next-week-btn').addEventListener('click', () => {
   if (appState.currentDayOffset + 7 < daysInMonth) {
     appState.currentDayOffset += 7;
     loadCurrentMonth();
+  }
+});
+
+// Theme Selector
+const themeBtn = document.getElementById('theme-btn');
+const themeMenu = document.getElementById('theme-menu');
+themeBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  themeMenu.classList.toggle('hidden');
+});
+document.querySelectorAll('.theme-option').forEach(btn => {
+  btn.addEventListener('click', () => {
+    applyTheme(btn.dataset.theme);
+    themeMenu.classList.add('hidden');
+  });
+});
+document.addEventListener('click', (e) => {
+  if (!themeMenu.contains(e.target) && e.target !== themeBtn) {
+    themeMenu.classList.add('hidden');
   }
 });
 

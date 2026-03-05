@@ -15,6 +15,7 @@ window.addEventListener('DOMContentLoaded', () => {
         particleCount: Math.min(150, Math.floor((window.innerWidth * window.innerHeight) / 12000)), // Responsive count with cap
         particleRadius: 1.5,
         particleColor: 'rgba(255, 255, 255, 0.7)',
+        lineColorRaw: '255, 255, 255',
         lineDistance: 120, // max distance to draw a line
         baseSpeed: 0.5,
         mouseRadius: 150 // distance for mouse interaction
@@ -43,6 +44,22 @@ window.addEventListener('DOMContentLoaded', () => {
     window.addEventListener('mouseout', () => {
         mouse.x = null;
         mouse.y = null;
+    });
+
+    // Handle theme changes
+    window.addEventListener('themeChanged', (e) => {
+        const hex = e.detail.color;
+        let r = 255, g = 255, b = 255;
+        if (hex === '#6c5ce7') {
+            // Default theme -> keep particles white for better contrast
+            r = 255; g = 255; b = 255;
+        } else if (hex.startsWith('#') && hex.length === 7) {
+            r = parseInt(hex.slice(1, 3), 16);
+            g = parseInt(hex.slice(3, 5), 16);
+            b = parseInt(hex.slice(5, 7), 16);
+        }
+        config.particleColor = `rgba(${r}, ${g}, ${b}, 0.7)`;
+        config.lineColorRaw = `${r}, ${g}, ${b}`;
     });
 
     class Particle {
@@ -109,7 +126,7 @@ window.addEventListener('DOMContentLoaded', () => {
                     let distance = Math.sqrt(distanceSq);
                     ctx.beginPath();
                     let opacity = 1 - (distance / config.lineDistance);
-                    ctx.strokeStyle = `rgba(255, 255, 255, ${opacity * 0.3})`;
+                    ctx.strokeStyle = `rgba(${config.lineColorRaw}, ${opacity * 0.3})`;
                     ctx.lineWidth = 1;
                     ctx.moveTo(particles[i].x, particles[i].y);
                     ctx.lineTo(particles[j].x, particles[j].y);
@@ -126,7 +143,7 @@ window.addEventListener('DOMContentLoaded', () => {
                     let distance = Math.sqrt(distanceSq);
                     ctx.beginPath();
                     let opacity = 1 - (distance / config.mouseRadius);
-                    ctx.strokeStyle = `rgba(255, 255, 255, ${opacity * 0.4})`;
+                    ctx.strokeStyle = `rgba(${config.lineColorRaw}, ${opacity * 0.4})`;
                     ctx.lineWidth = 1;
                     ctx.moveTo(particles[i].x, particles[i].y);
                     ctx.lineTo(mouse.x, mouse.y);

@@ -38,6 +38,30 @@
         </div>
         <div class="top-bar-right">
             <span id="current-year-display" class="year-label">2026</span>
+
+            <div class="theme-selector">
+                <button id="theme-btn" class="icon-btn" aria-label="Change Theme" title="Change Theme">
+                    <i data-lucide="palette"></i>
+                </button>
+                <div id="theme-menu" class="theme-menu hidden">
+                    <button class="theme-option" data-theme="default">
+                        <div class="theme-dot" style="background:#6c5ce7;"></div> Default
+                    </button>
+                    <button class="theme-option" data-theme="matrix">
+                        <div class="theme-dot" style="background:#00b894;"></div> Matrix Green
+                    </button>
+                    <button class="theme-option" data-theme="cyberpunk">
+                        <div class="theme-dot" style="background:#e056fd;"></div> Cyberpunk
+                    </button>
+                    <button class="theme-option" data-theme="solar">
+                        <div class="theme-dot" style="background:#e17055;"></div> Solar Flare
+                    </button>
+                    <button class="theme-option" data-theme="ocean">
+                        <div class="theme-dot" style="background:#0984e3;"></div> Deep Ocean
+                    </button>
+                </div>
+            </div>
+
             <button id="export-btn" class="icon-btn" aria-label="Export data" title="Export data as JSON">
                 <i data-lucide="download"></i>
             </button>
