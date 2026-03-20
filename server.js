@@ -2,6 +2,8 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 
+let serverData = null;
+
 const PORT = 8081;
 const DATA_FILE = path.join(__dirname, 'data.json');
 
@@ -20,20 +22,13 @@ const server = http.createServer((req, res) => {
     // ── API LOGIC ──
     if (req.url === '/api/data') {
         if (req.method === 'GET') {
-            fs.readFile(DATA_FILE, 'utf8', (err, data) => {
-                if (err) {
-                    if (err.code === 'ENOENT') {
-                        res.writeHead(200, { 'Content-Type': 'application/json' });
-                        res.end(JSON.stringify({ error: 'No data file found yet', code: 'NOT_FOUND' }));
-                    } else {
-                        res.writeHead(500);
-                        res.end('Server Error');
-                    }
-                    return;
-                }
+            if (serverData !== null) {
                 res.writeHead(200, { 'Content-Type': 'application/json' });
-                res.end(data);
-            });
+                res.end(serverData);
+            } else {
+                res.writeHead(200, { 'Content-Type': 'application/json' });
+                res.end(JSON.stringify({ error: 'No data file found yet', code: 'NOT_FOUND' }));
+            }
             return;
         }
 
@@ -43,6 +38,7 @@ const server = http.createServer((req, res) => {
                 body += chunk.toString();
             });
             req.on('end', () => {
+                serverData = body;
                 fs.writeFile(DATA_FILE, body, 'utf8', err => {
                     if (err) {
                         res.writeHead(500);
@@ -77,6 +73,16 @@ const server = http.createServer((req, res) => {
         }
     });
 });
+
+// ── INITIALIZE DATA ──
+try {
+    if (fs.existsSync(DATA_FILE)) {
+        serverData = fs.readFileSync(DATA_FILE, 'utf8');
+        console.log(`Loaded existing data from ${DATA_FILE}`);
+    }
+} catch (err) {
+    console.error(`Error loading data from ${DATA_FILE}:`, err);
+}
 
 server.listen(PORT, '0.0.0.0', () => {
     console.log(`\n🚀 Ultimate Habit Tracker Server running at: http://localhost:${PORT}/`);
